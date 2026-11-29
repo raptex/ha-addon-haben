@@ -88,9 +88,9 @@ Mit dem Add-on „Cloudflared“ (Cloudflare Tunnel):
 
 Grenzen mit Cloudflare:
 
-- Im kostenlosen Tarif nimmt Cloudflare je Anfrage höchstens 100 MB an. Größere Umzugsarchive aus Lexware
-  Office oder sevDesk im Heimnetz direkt über `http://192.168.2.161:3000` hochladen geht nicht, weil die
-  Anmeldung an der HTTPS-Adresse hängt; dann das Archiv aufteilen.
+- Im kostenlosen Tarif nimmt Cloudflare je Anfrage höchstens 100 MB an. Ein größeres Umzugsarchiv aus
+  Lexware Office oder sevDesk in kleinere Teile aufteilen. Der Umweg über `http://192.168.2.161:3000` im
+  Heimnetz hilft nicht: Die Anmeldung gilt nur für die HTTPS-Adresse.
 - Cloudflare entschlüsselt den Verkehr am Rand seines Netzes und sieht damit die Buchhaltungsdaten. Für die
   DSGVO ist Cloudflare Auftragsverarbeiter; den Auftragsverarbeitungsvertrag gibt es im Cloudflare-Dashboard.
 
