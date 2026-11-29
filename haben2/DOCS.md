@@ -110,7 +110,11 @@ Alle Variablen stehen in der [Haben-Doku](https://haben.app/installation-konfigu
 ## ELSTER auf ARM
 
 ERiC, die ELSTER-Bibliothek, gibt es nur für x86-64. Auf einem Raspberry Pi oder HA Green/Yellow laufen
-Prüfen und Senden in Haben deshalb nur simuliert. Die Abgabe über das Portal „Mein ELSTER“ geht weiter.
+Prüfen und Senden in Haben deshalb nur simuliert. Die Abgabe über das Portal „Mein ELSTER“ geht weiter: Die
+Browser-Erweiterung „Haben für Mein ELSTER“ (Chrome, Edge, Brave; ZIP im
+[Release von Haben](https://github.com/Speicherstadt/haben/releases/latest)) trägt die Werte aus Haben in die
+Formulare ein, auch Anlage EÜR und Einkommensteuer. Prüfen und Absenden macht man in Mein ELSTER selbst.
+Anleitung: [Mein ELSTER mit Erweiterung](https://haben.app/elster-mit-erweiterung.html).
 
 ## Update
 
