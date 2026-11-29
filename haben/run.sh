@@ -28,7 +28,8 @@ fi
 . "$GEHEIM"
 
 mkdir -p "$DATA/belege" "$DATA/eric" "$DATA/eric-log"
-chown -R bun:bun "$DATA/belege" "$DATA/eric" "$DATA/eric-log"
+# Ohne -R: root soll keinen Symlinks folgen, die die App in diesen Ordnern anlegen könnte
+chown bun:bun "$DATA/belege" "$DATA/eric" "$DATA/eric-log"
 
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
   mkdir -p "$PGDATA"
