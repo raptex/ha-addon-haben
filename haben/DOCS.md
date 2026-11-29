@@ -1,0 +1,74 @@
+# Haben
+
+[Haben](https://github.com/Speicherstadt/haben) ist eine selbst gehostete Buchhaltung für Freiberufler,
+Selbstständige und kleine Firmen. Dieses Add-on bündelt das offizielle Image `tristanteu/haben` mit einer
+eigenen PostgreSQL-Datenbank. Es ist kein offizielles Add-on des Haben-Projekts.
+
+## Erster Start
+
+1. In der **Konfiguration** `url` auf die Adresse setzen, unter der du Haben im Browser öffnest, etwa
+   `http://192.168.1.10:3000`. Sie muss genau stimmen (Schema, Host, Port), sonst schlägt die Anmeldung fehl.
+   Ändere sie später nicht mehr, Passkeys hängen daran.
+2. Add-on starten und das **Protokoll** öffnen. Haben schreibt beim ersten Start einen **Einrichtungscode**
+   hinein.
+3. **Web-UI öffnen** und mit dem Einrichtungscode das Konto anlegen.
+
+## Daten und Backup
+
+Alles liegt im Add-on-Ordner `/data`: Datenbank, Belege, ERiC und die beim ersten Start erzeugten Schlüssel
+(`geheim.env`). Home Assistant sichert bei einem Add-on genau diesen Ordner. Ein HA-Backup, in dem das Add-on
+Haben ausgewählt ist, enthält damit die komplette Buchhaltung.
+
+So läuft das Backup:
+
+- Home Assistant stoppt das Add-on für die Dauer des Backups (`backup: cold`), packt `/data` ein und startet
+  es wieder. PostgreSQL fährt dabei sauber herunter, die Datenbankdateien sind konsistent. Haben ist in dieser
+  Zeit kurz nicht erreichbar.
+- **Einstellungen › System › Backups › Backup-Einstellungen**: Bei den automatischen Backups unter
+  „Add-ons“ alle Add-ons oder Haben auswählen. Das Backup-Ziel sollte ein zweites System sein (NAS über
+  Netzwerkspeicher, Home Assistant Cloud, Google Drive über ein Add-on), nicht nur die SD-Karte.
+- HA verschlüsselt die Backups mit dem Backup-Schlüssel aus diesen Einstellungen. Den Schlüssel im
+  Passwortmanager ablegen; ohne ihn ist das Backup wertlos.
+- Belege musst du 8 bis 10 Jahre aufbewahren (§ 147 AO). Die Aufbewahrung der Backups entsprechend lang
+  einstellen oder ältere Backups zusätzlich archivieren.
+
+**Wiederherstellen:** Backup in **Einstellungen › System › Backups** öffnen, nur das Add-on Haben auswählen und
+wiederherstellen. Damit kommen Datenbank, Belege und Schlüssel zurück. Auf einem neuen Gerät zuerst dieses
+Repository im Add-on-Store hinzufügen.
+
+**Schlüssel zusätzlich sichern:** `ENCRYPTION_KEY` aus `geheim.env` verschlüsselt das ELSTER-Zertifikat und
+Zugangsschlüssel. Er steckt im Backup, gehört aber zusätzlich in den Passwortmanager. Lesen kannst du ihn mit
+dem Add-on „Advanced SSH & Web Terminal“ (Schutzmodus aus):
+
+```sh
+docker exec "$(docker ps --format '{{.Names}}' | grep '_haben$')" cat /data/geheim.env
+```
+
+## HTTPS
+
+Über `http://` funktioniert die Anmeldung mit Passwort. Passkeys und die Installation als App brauchen HTTPS,
+etwa über das Add-on „Nginx Proxy Manager“ oder „Cloudflared“. Dann `url` auf die HTTPS-Adresse setzen,
+bevor du Passkeys anlegst.
+
+## Weitere Einstellungen
+
+Unter `umgebung` kannst du beliebige Umgebungsvariablen von Haben als `NAME=WERT` setzen, zum Beispiel:
+
+```yaml
+umgebung:
+  - ANTHROPIC_API_KEY=sk-ant-…
+  - EXTRACTION_BASE_URL=http://192.168.1.20:11434/v1
+  - EXTRACTION_MODEL=qwen2.5vl:7b
+```
+
+Alle Variablen stehen in der [Haben-Doku](https://haben.app/installation-konfiguration.html).
+
+## ELSTER auf ARM
+
+ERiC, die ELSTER-Bibliothek, gibt es nur für x86-64. Auf einem Raspberry Pi oder HA Green/Yellow laufen
+Prüfen und Senden in Haben deshalb nur simuliert. Die Abgabe über das Portal „Mein ELSTER“ geht weiter.
+
+## Update
+
+Eine neue Version erscheint als Update im Add-on-Store, sobald `version` in `config.yaml` und der Tag im
+`Dockerfile` angehoben sind. Vor einem Update ein Backup anlegen; HA bietet das im Update-Dialog an.

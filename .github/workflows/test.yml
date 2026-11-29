@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: docker build -t haben-addon haben
+
+      - name: Erster Start
+        run: |
+          mkdir data
+          echo '{"url":"http://localhost:3000","umgebung":["HABEN_TEST=mit leerzeichen"]}' > data/options.json
+          # --init wie Home Assistant (init: true)
+          docker run -d --name haben --init -v "$PWD/data:/data" -p 3000:3000 haben-addon
+          ./.github/warte-auf-health.sh
+
+      - name: Einrichtungscode im Log
+        run: docker logs haben 2>&1 | grep -i einrichtungscode
+
+      - name: App-Rolle ohne Eigentümerrechte
+        run: |
+          docker exec haben sh -c '. /data/geheim.env; PGPASSWORD=$APP_DB_PASSWORD psql -h 127.0.0.1 -U haben_app -d haben -tAc "select rolsuper or rolcreaterole or rolcreatedb from pg_roles where rolname = current_user"' | grep -x f
+          docker exec haben sh -c 'tr "\0" "\n" < /proc/$(pgrep -f "server/index.mjs")/environ | grep -x "HABEN_TEST=mit leerzeichen"'
+
+      - name: Sauber stoppen und erneut starten
+        run: |
+          docker stop -t 60 haben
+          test "$(docker inspect -f '{{.State.ExitCode}}' haben)" = 0
+          docker logs haben 2>&1 | grep "database system is shut down"
+          docker start haben
+          ./.github/warte-auf-health.sh
+
+      # Wie ein HA-Backup mit backup: cold: Add-on stoppen, /data als Tar sichern, in leeres /data zurückspielen
+      - name: Backup und Wiederherstellen
+        run: |
+          docker stop -t 60 haben
+          sudo tar -C data -czf backup.tar.gz .
+          docker rm haben
+          sudo rm -rf data && mkdir data
+          sudo tar -C data -xzf backup.tar.gz
+          docker run -d --name haben --init -v "$PWD/data:/data" -p 3000:3000 haben-addon
+          ./.github/warte-auf-health.sh
+          docker exec haben sh -c '. /data/geheim.env; PGPASSWORD=$DB_PASSWORD psql -h 127.0.0.1 -U haben -d haben -tAc "select count(*) > 0 from pg_tables where schemaname = '\''public'\''"' | grep -x t
+
+      - name: Log bei Fehler
+        if: failure()
+        run: docker logs haben
