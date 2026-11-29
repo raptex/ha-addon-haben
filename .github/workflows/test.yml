@@ -32,10 +32,10 @@ jobs:
       - name: App-Rolle ohne Eigentümerrechte
         run: |
           docker exec haben sh -c '. /data/geheim.env; PGPASSWORD=$APP_DB_PASSWORD psql -h 127.0.0.1 -U haben_app -d haben -tAc "select rolsuper or rolcreaterole or rolcreatedb from pg_roles where rolname = current_user"' | grep -x f
-          docker exec haben sh -c 'tr "\0" "\n" < /proc/$(pgrep -f "server/index.mjs")/environ | grep -x "HABEN_TEST=mit leerzeichen"'
+          docker exec haben sh -c 'tr "\0" "\n" < /proc/$(pgrep -o -f "^bun .output/server/index.mjs")/environ | grep -x "HABEN_TEST=mit leerzeichen"'
           # Der Server darf das Eigentümer-Passwort nicht kennen (haben-entrypoint leert die Variable vor exec)
-          docker exec haben sh -c 'tr "\0" "\n" < /proc/$(pgrep -f "server/index.mjs")/environ | grep -x "MIGRATION_DATABASE_URL="'
-          docker exec haben sh -c '. /data/geheim.env; ! tr "\0" "\n" < /proc/$(pgrep -f "server/index.mjs")/environ | grep -F "$DB_PASSWORD"'
+          docker exec haben sh -c 'tr "\0" "\n" < /proc/$(pgrep -o -f "^bun .output/server/index.mjs")/environ | grep -x "MIGRATION_DATABASE_URL="'
+          docker exec haben sh -c '. /data/geheim.env; ! tr "\0" "\n" < /proc/$(pgrep -o -f "^bun .output/server/index.mjs")/environ | grep -F "$DB_PASSWORD"'
           # bun darf weder Schlüssel noch Datenbankdateien lesen
           docker exec -u bun haben sh -c '! cat /data/geheim.env && ! ls /data/postgres' 2>/dev/null
 
