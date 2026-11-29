@@ -57,14 +57,25 @@ Haben führt je Installation genau eine Buchhaltung. Für jeden Mandanten gibt e
 Schlüssel, Anmeldung und ein eigenes Backup.
 
 Browser trennen Anmeldungen nach Domain, nicht nach Port. Jeder Mandant braucht deshalb eine eigene Adresse,
-etwa `https://firma-a.example.de`, `https://firma-b.example.de`:
+etwa `https://buchhaltung-a.example.de`, `https://buchhaltung-b.example.de`.
 
-1. Im Add-on „Nginx Proxy Manager“ je Mandant einen **Proxy Host** anlegen: Domain `firma-a.example.de`,
-   Ziel `http`, IP von Home Assistant, Port des Add-ons (3000, 3001, …). Unter **SSL** ein Zertifikat
-   anfordern und „Force SSL“ einschalten. Unter **Advanced** für große Uploads eintragen:
-   `client_max_body_size 250m;`
-2. In der Konfiguration des Add-ons `url` auf genau diese Adresse setzen, etwa `https://firma-a.example.de`,
-   und neu starten.
+Mit dem Add-on „Cloudflared“ (Cloudflare Tunnel):
+
+1. In der Konfiguration von Cloudflared je Mandant einen Eintrag unter `additional_hosts` anlegen. Cloudflared
+   legt die DNS-Einträge selbst an; am Router muss kein Port offen sein.
+
+   ```yaml
+   additional_hosts:
+     - hostname: buchhaltung-a.example.de
+       service: http://192.168.2.161:3000
+     - hostname: buchhaltung-b.example.de
+       service: http://192.168.2.161:3001
+   ```
+
+   Nur **eine** Ebene unter der Domain (`buchhaltung-a.example.de`, nicht `a.buchhaltung.example.de`): Das
+   kostenlose Zertifikat von Cloudflare deckt nur `*.example.de` ab.
+2. In der Konfiguration des Haben-Add-ons `url` auf genau diese Adresse setzen, etwa
+   `https://buchhaltung-a.example.de`, und neu starten. Domains mit Umlaut in Punycode (`xn--…`) eintragen.
 3. Damit „Firma wechseln“ in der Navigation erscheint, in **jedem** Mandanten-Add-on unter `umgebung`
    dieselbe Liste eintragen, ohne Anführungszeichen:
 
@@ -74,6 +85,14 @@ etwa `https://firma-a.example.de`, `https://firma-b.example.de`:
    ```
 
    Die Liste geht nur mit `https://`-Adressen. Danach jedes Add-on neu starten.
+
+Grenzen mit Cloudflare:
+
+- Im kostenlosen Tarif nimmt Cloudflare je Anfrage höchstens 100 MB an. Größere Umzugsarchive aus Lexware
+  Office oder sevDesk im Heimnetz direkt über `http://192.168.2.161:3000` hochladen geht nicht, weil die
+  Anmeldung an der HTTPS-Adresse hängt; dann das Archiv aufteilen.
+- Cloudflare entschlüsselt den Verkehr am Rand seines Netzes und sieht damit die Buchhaltungsdaten. Für die
+  DSGVO ist Cloudflare Auftragsverarbeiter; den Auftragsverarbeitungsvertrag gibt es im Cloudflare-Dashboard.
 
 ## Weitere Einstellungen
 
