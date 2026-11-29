@@ -50,6 +50,31 @@ docker exec "$(docker ps --format '{{.Names}}' | grep '_haben$')" cat /data/gehe
 etwa über das Add-on „Nginx Proxy Manager“ oder „Cloudflared“. Dann `url` auf die HTTPS-Adresse setzen,
 bevor du Passkeys anlegst.
 
+## Mehrere Mandanten
+
+Haben führt je Installation genau eine Buchhaltung. Für jeden Mandanten gibt es deshalb ein eigenes Add-on:
+„Haben“ (Port 3000), „Haben 2“ (Port 3001), „Haben 3“ (Port 3002) usw. Jedes hat eigene Datenbank, Belege,
+Schlüssel, Anmeldung und ein eigenes Backup.
+
+Browser trennen Anmeldungen nach Domain, nicht nach Port. Jeder Mandant braucht deshalb eine eigene Adresse,
+etwa `https://firma-a.example.de`, `https://firma-b.example.de`:
+
+1. Im Add-on „Nginx Proxy Manager“ je Mandant einen **Proxy Host** anlegen: Domain `firma-a.example.de`,
+   Ziel `http`, IP von Home Assistant, Port des Add-ons (3000, 3001, …). Unter **SSL** ein Zertifikat
+   anfordern und „Force SSL“ einschalten. Unter **Advanced** für große Uploads eintragen:
+   `client_max_body_size 250m;`
+2. In der Konfiguration des Add-ons `url` auf genau diese Adresse setzen, etwa `https://firma-a.example.de`,
+   und neu starten.
+3. Damit „Firma wechseln“ in der Navigation erscheint, in **jedem** Mandanten-Add-on unter `umgebung`
+   dieselbe Liste eintragen, ohne Anführungszeichen:
+
+   ```yaml
+   umgebung:
+     - HABEN_FIRMEN=Firma A|https://firma-a.example.de;Firma B|https://firma-b.example.de
+   ```
+
+   Die Liste geht nur mit `https://`-Adressen. Danach jedes Add-on neu starten.
+
 ## Weitere Einstellungen
 
 Unter `umgebung` kannst du beliebige Umgebungsvariablen von Haben als `NAME=WERT` setzen, zum Beispiel:

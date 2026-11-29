@@ -1,0 +1,31 @@
+name: Haben 2
+# Gleich halten mit dem Tag in Dockerfile; eine neue Version hier zeigt Home Assistant als Update an
+version: "0.15.1"
+slug: haben2
+description: Selbst gehostete Buchhaltung mit E-Rechnung, Belegen, Bankabgleich, EÜR und ELSTER
+url: https://github.com/raptex/ha-addon-haben
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+# Haben baut auf Pfaden ab / auf und hängt Passkeys an eine feste Adresse; Ingress mit Unterpfad passt nicht
+ingress: false
+webui: http://[HOST]:[PORT:3000]
+ports:
+  3000/tcp: 3001
+ports_description:
+  3000/tcp: Weboberfläche von Haben
+watchdog: http://[HOST]:[PORT:3000]/api/health
+# Add-on beim HA-Backup anhalten, damit die PostgreSQL-Dateien konsistent im Backup landen
+backup: cold
+# Zeit für das saubere Herunterfahren von App und PostgreSQL
+timeout: 60
+options:
+  # Genau die Adresse, die du im Browser öffnest; Anmeldung und Passkeys hängen daran
+  url: http://homeassistant.local:3000
+  umgebung: []
+schema:
+  url: url
+  umgebung:
+    - match(^[A-Z][A-Z0-9_]*=.*$)

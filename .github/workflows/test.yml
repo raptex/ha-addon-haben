@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Mandanten-Add-ons passen zur Vorlage haben/
+        run: |
+          ./sync.sh
+          git diff --exit-code
+
       - name: Build
         run: docker build -t haben-addon haben
 
@@ -25,6 +30,11 @@ jobs:
           # --init wie Home Assistant (init: true)
           docker run -d --name haben --init -v "$PWD/data:/data" -p 3000:3000 haben-addon
           ./.github/warte-auf-health.sh
+
+      - name: Speicherbedarf
+        run: |
+          sleep 30
+          docker stats --no-stream --format 'RAM {{.MemUsage}}' haben
 
       - name: Einrichtungscode im Log
         run: docker logs haben 2>&1 | grep -i einrichtungscode
